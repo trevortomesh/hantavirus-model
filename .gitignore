@@ -1,0 +1,12 @@
+.DS_Store
+
+# Java build output
+build/classes/
+*.class
+
+# TeX intermediate files
+manuscript/*.aux
+manuscript/*.out
+manuscript/*.log
+manuscript/*.toc
+manuscript/*.xdv

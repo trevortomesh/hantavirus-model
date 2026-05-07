@@ -559,28 +559,42 @@ public class SEIRGraphicsUtility {
     // =========================================================================
 
     /**
-     * Formats a value for the right-axis tick labels (comma-separated, no decimal places).
-     * Suitable for counts in the thousands-range.
+     * Formats a value for right-axis tick labels.
+     *
+     * <p>Uses adaptive precision so small incidence ranges do not collapse into repeated
+     * {@code 0} labels (e.g., 0.125, 0.250, 0.375) while still keeping large values compact.</p>
      *
      * @param value raw value
-     * @return formatted string, e.g. {@code "12,345"}
+     * @return human-readable label
      */
     private static String formatThousands(double value) {
-        return String.format("%,.0f", value);
+        if (value >= 1_000) return String.format("%,.0f", value);
+        if (value >= 100)   return String.format("%.0f", value);
+        if (value >= 10)    return String.format("%.1f", value);
+        if (value >= 1)     return String.format("%.2f", value);
+        if (value >= 0.1)   return String.format("%.3f", value);
+        if (value == 0.0)   return "0";
+        return String.format("%.4f", value);
     }
 
     /**
-     * Formats a value for the left-axis tick labels, automatically choosing
-     * millions (e.g., {@code "157.0M"}), thousands (e.g., {@code "500k"}),
-     * or plain integer format depending on magnitude.
+     * Formats a value for left-axis tick labels.
+     *
+     * <p>For very large values this uses compact million/thousand labels. For small values
+     * it switches to decimal precision so adjacent ticks remain distinct.</p>
      *
      * @param value raw value
      * @return human-readable formatted string
      */
     private static String formatMillions(double value) {
         if (value >= 1_000_000) return String.format("%.1fM", value / 1_000_000.0);
-        if (value >= 1_000)     return String.format("%.0fk", value / 1_000.0);
-        return String.format("%.0f", value);
+        if (value >= 1_000)     return String.format("%.1fk", value / 1_000.0);
+        if (value >= 100)       return String.format("%.0f", value);
+        if (value >= 10)        return String.format("%.1f", value);
+        if (value >= 1)         return String.format("%.2f", value);
+        if (value >= 0.1)       return String.format("%.3f", value);
+        if (value == 0.0)       return "0";
+        return String.format("%.4f", value);
     }
 
     // =========================================================================
