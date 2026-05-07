@@ -79,7 +79,7 @@ public class SEIRGraphicsUtility {
         int days = HantavirusSEIR.getDefaultDays();
         double dt = HantavirusSEIR.getDefaultDt();
         HantavirusSEIR.IntegrationMethod method = HantavirusSEIR.getDefaultMethod();
-        String outputDir = "graphics";
+        String outputDir = "output/graphics";
 
         if (args.length >= 1) { outputDir = args[0]; }
         if (args.length >= 2) { days = Integer.parseInt(args[1]); }

@@ -14,13 +14,14 @@ This is a **preliminary, scenario-based modelling exercise**, not a forecast.  T
 
 ## Files
 
-| File | Description |
+| Path | Description |
 |---|---|
-| `HantavirusSEIR.java` | Core SEIR model — ODE system, Euler & RK4 integrators, CLI output |
-| `SEIRGraphicsUtility.java` | Generates PNG charts and a CSV time-series from simulation output |
-| `Hantavirus_Preliminary_Note.tex` | LaTeX preprint (compiles with Tectonic or pdflatex) |
-| `Hantavirus_Preliminary_Note.pdf` | Compiled PDF of the preprint |
-| `graphics/` | Generated output directory (charts + CSV) |
+| `src/HantavirusSEIR.java` | Core SEIR model — ODE system, Euler & RK4 integrators, CLI output |
+| `src/SEIRGraphicsUtility.java` | Generates PNG charts and a CSV time-series from simulation output |
+| `manuscript/Hantavirus_Preliminary_Note.tex` | LaTeX preprint source |
+| `manuscript/Hantavirus_Preliminary_Note.pdf` | Compiled PDF of the preprint |
+| `output/graphics/` | Generated output charts + CSV |
+| `build/classes/` | Compiled Java class files |
 
 ---
 
@@ -91,13 +92,14 @@ RK4 evaluates the ODE derivatives at four points per time step and combines them
 ### Compile
 
 ```bash
-javac HantavirusSEIR.java SEIRGraphicsUtility.java
+mkdir -p build/classes
+javac -d build/classes src/HantavirusSEIR.java src/SEIRGraphicsUtility.java
 ```
 
 ### Run the simulation (prints CSV to stdout)
 
 ```bash
-java HantavirusSEIR
+java -cp build/classes HantavirusSEIR
 ```
 
 Sample output:
@@ -114,10 +116,10 @@ Total recovered at end: ~XX (X.XX% of population)
 ### Generate charts and CSV
 
 ```bash
-java SEIRGraphicsUtility
+java -cp build/classes SEIRGraphicsUtility
 ```
 
-This writes four files to `graphics/`:
+This writes four files to `output/graphics/` by default:
 
 | File | Description |
 |---|---|
@@ -129,17 +131,17 @@ This writes four files to `graphics/`:
 #### Optional CLI arguments
 
 ```bash
-java SEIRGraphicsUtility [outputDir [days [dt [method]]]]
+java -cp build/classes SEIRGraphicsUtility [outputDir [days [dt [method]]]]
 
 # Examples:
-java SEIRGraphicsUtility out/ 730 0.05 RK4
-java SEIRGraphicsUtility graphics 365 0.1 EULER
+java -cp build/classes SEIRGraphicsUtility out/ 730 0.05 RK4
+java -cp build/classes SEIRGraphicsUtility output/graphics 365 0.1 EULER
 ```
 
 ### Compile the LaTeX preprint
 
 ```bash
-tectonic Hantavirus_Preliminary_Note.tex
+tectonic manuscript/Hantavirus_Preliminary_Note.tex
 ```
 
 ---
@@ -159,7 +161,7 @@ Exposed, Infectious, and Recovered compartments with the Susceptible series remo
 
 ## Modifying Parameters
 
-All epidemiological parameters are defined as constants at the top of `HantavirusSEIR.java`:
+All epidemiological parameters are defined as constants at the top of `src/HantavirusSEIR.java`:
 
 ```java
 private static final double BETA  = 0.08;      // transmission rate
