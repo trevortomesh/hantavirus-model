@@ -2,6 +2,11 @@
 
 A deterministic SEIR compartmental model of hantavirus transmission dynamics, parameterised for Seoul orthohantavirus (SEOV)-like epidemiology.  Includes a self-contained Java2D chart renderer and a companion LaTeX preprint.
 
+This repository now also includes a v2 analysis path with:
+- stochastic ensemble simulation,
+- lagged rainfall covariate support,
+- uncertainty interval outputs (P05/P50/P95).
+
 **Author:** Dr. Trevor M. Tomesh — `realdrtt@protonmail.com`
 
 ---
@@ -18,9 +23,12 @@ This is a **preliminary, scenario-based modelling exercise**, not a forecast.  T
 |---|---|
 | `src/HantavirusSEIR.java` | Core SEIR model — ODE system, Euler & RK4 integrators, CLI output |
 | `src/SEIRGraphicsUtility.java` | Generates PNG charts and a CSV time-series from simulation output |
+| `src/SEIRAdvancedAnalysisUtility.java` | Stochastic + climate-lag analysis with quantile outputs |
 | `manuscript/Hantavirus_Preliminary_Note.tex` | LaTeX preprint source |
 | `manuscript/Hantavirus_Preliminary_Note.pdf` | Compiled PDF of the preprint |
 | `output/graphics/` | Generated output charts + CSV |
+| `output/analysis/` | Stochastic quantile outputs + uncertainty-band chart |
+| `data/rainfall_index.csv` | Example lagged rainfall index file |
 | `build/classes/` | Compiled Java class files |
 
 ---
@@ -94,6 +102,7 @@ RK4 evaluates the ODE derivatives at four points per time step and combines them
 ```bash
 mkdir -p build/classes
 javac -d build/classes src/HantavirusSEIR.java src/SEIRGraphicsUtility.java
+javac -d build/classes src/HantavirusSEIR.java src/SEIRAdvancedAnalysisUtility.java
 ```
 
 ### Run the simulation (prints CSV to stdout)
@@ -138,6 +147,38 @@ java -cp build/classes SEIRGraphicsUtility out/ 730 0.05 RK4
 java -cp build/classes SEIRGraphicsUtility output/graphics 365 0.1 EULER
 ```
 
+### Run advanced stochastic + climate analysis (v2)
+
+```bash
+java -cp build/classes SEIRAdvancedAnalysisUtility
+```
+
+Default arguments:
+
+```text
+outputDir = output/analysis
+days = 180
+runs = 5000
+lagDays = 56
+climateSensitivity = 0.20
+seed = 20260507
+rainfallPath = data/rainfall_index.csv
+```
+
+Custom run:
+
+```bash
+java -cp build/classes SEIRAdvancedAnalysisUtility output/analysis 365 10000 56 0.25 20260507 data/rainfall_index.csv
+```
+
+Outputs:
+
+| File | Description |
+|---|---|
+| `stochastic_infectious_quantiles.csv` | Day-wise P05/P50/P95/mean infectious trajectories |
+| `stochastic_infectious_band.png` | Uncertainty band chart (P05-P95), P50 line, deterministic comparators |
+| `stochastic_summary.txt` | Fade-out probability + peak/final recovered quantiles |
+
 ### Compile the LaTeX preprint
 
 ```bash
@@ -171,6 +212,30 @@ private static final long   N     = 157_000_000L;
 ```
 
 A commented-out higher-transmission scenario (β = 0.30, σ = 1/21, γ = 1/14) is also included in the source for comparison.
+
+## Climate Covariate Notes
+
+`HantavirusSEIR.simulateWithClimate(...)` applies rainfall as a lagged, linear scaling of beta:
+
+```text
+beta_eff(day) = max(0, beta0 * (1 + climateSensitivity * rainfallIndex[day - lagDays]))
+```
+
+Interpretation:
+- `rainfallIndex` should be centered around 0 (anomaly/z-score style).
+- `lagDays` captures trophic-cascade delay between rainfall and spillover pressure.
+- `climateSensitivity` controls how strongly rainfall perturbs transmission.
+
+Rainfall data file format (`data/rainfall_index.csv`):
+
+```text
+day,index
+0,-0.20
+1,-0.18
+...
+```
+
+You may also provide a single numeric value per line; lines are then treated as day 0, day 1, day 2, etc.
 
 ---
 

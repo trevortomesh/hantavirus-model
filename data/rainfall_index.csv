@@ -1,0 +1,17 @@
+# day,index
+# Rainfall anomaly/index values (standardized around 0).
+# You can replace this with observed values from NOAA/ERA5/MODIS-derived products.
+# Missing days default to 0 in the analysis utility.
+0,-0.20
+15,-0.05
+30,0.10
+45,0.35
+60,0.55
+75,0.40
+90,0.20
+105,0.05
+120,-0.10
+135,-0.25
+150,-0.30
+165,-0.15
+180,0.00

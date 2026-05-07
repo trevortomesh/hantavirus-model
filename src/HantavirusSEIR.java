@@ -231,6 +231,56 @@ public class HantavirusSEIR {
         return points;
     }
 
+    /**
+     * Runs a deterministic simulation with a lagged rainfall covariate applied to beta.
+     *
+     * <p>Effective transmission is computed as:
+     * {@code beta_eff(day) = max(0, BETA * (1 + climateSensitivity * rainfallIndex[day - lagDays]))}.
+     * The rainfall index is expected to be standardized around 0 (e.g., z-score or anomaly index).</p>
+     *
+     * @param days               number of days to simulate
+     * @param dt                 integration time step in days
+     * @param method             integration method
+     * @param rainfallIndex      daily rainfall anomaly/index series (nullable; null means no climate effect)
+     * @param lagDays            lag in days before rainfall affects transmission (e.g., 30-90 days)
+     * @param climateSensitivity linear sensitivity of beta to rainfall index
+     * @return ordered list of daily snapshots (size = days + 1)
+     */
+    public static List<SEIRPoint> simulateWithClimate(int days,
+                                                      double dt,
+                                                      IntegrationMethod method,
+                                                      double[] rainfallIndex,
+                                                      int lagDays,
+                                                      double climateSensitivity) {
+        double S = S0;
+        double E = E0;
+        double I = I0;
+        double R = R0_INIT;
+
+        List<SEIRPoint> points = new ArrayList<>();
+        int stepsPerDay = (int) (1.0 / dt);
+
+        for (int day = 0; day <= days; day++) {
+            points.add(new SEIRPoint(day, S, E, I, R));
+
+            double betaEffective = effectiveBetaForDay(day, rainfallIndex, lagDays, climateSensitivity);
+            for (int step = 0; step < stepsPerDay; step++) {
+                double[] next;
+                if (method == IntegrationMethod.EULER) {
+                    next = eulerStep(S, E, I, R, dt, betaEffective);
+                } else {
+                    next = rk4Step(S, E, I, R, dt, betaEffective);
+                }
+                S = next[0];
+                E = next[1];
+                I = next[2];
+                R = next[3];
+            }
+        }
+
+        return points;
+    }
+
     // =========================================================================
     // Accessors (used by SEIRGraphicsUtility and tests)
     // =========================================================================
@@ -256,6 +306,27 @@ public class HantavirusSEIR {
     /** Returns the default {@link IntegrationMethod}. */
     public static IntegrationMethod getDefaultMethod() { return DEFAULT_METHOD; }
 
+    /** Returns baseline beta used in deterministic model. */
+    public static double getBaseBeta() { return BETA; }
+
+    /** Returns sigma used in deterministic model. */
+    public static double getSigma() { return SIGMA; }
+
+    /** Returns gamma used in deterministic model. */
+    public static double getGamma() { return GAMMA; }
+
+    /** Returns initial susceptible count. */
+    public static double getInitialSusceptible() { return S0; }
+
+    /** Returns initial exposed count. */
+    public static double getInitialExposed() { return E0; }
+
+    /** Returns initial infectious count. */
+    public static double getInitialInfectious() { return I0; }
+
+    /** Returns initial recovered count. */
+    public static double getInitialRecovered() { return R0_INIT; }
+
     // =========================================================================
     // ODE system and integrators (package-private for testability)
     // =========================================================================
@@ -277,6 +348,15 @@ public class HantavirusSEIR {
         return new double[] { dSdt, dEdt, dIdt, dRdt };
     }
 
+    private static double[] derivatives(double S, double E, double I, double R, double betaEffective) {
+        double forceOfInfection = betaEffective * S * I / N;
+        double dSdt = -forceOfInfection;
+        double dEdt =  forceOfInfection - SIGMA * E;
+        double dIdt =  SIGMA * E        - GAMMA * I;
+        double dRdt =  GAMMA * I;
+        return new double[] { dSdt, dEdt, dIdt, dRdt };
+    }
+
     /**
      * Advances the state by one time step using first-order forward Euler.
      *
@@ -287,6 +367,16 @@ public class HantavirusSEIR {
      */
     private static double[] eulerStep(double S, double E, double I, double R, double dt) {
         double[] k1 = derivatives(S, E, I, R);
+        return new double[] {
+            S + dt * k1[0],
+            E + dt * k1[1],
+            I + dt * k1[2],
+            R + dt * k1[3]
+        };
+    }
+
+    private static double[] eulerStep(double S, double E, double I, double R, double dt, double betaEffective) {
+        double[] k1 = derivatives(S, E, I, R, betaEffective);
         return new double[] {
             S + dt * k1[0],
             E + dt * k1[1],
@@ -339,6 +429,55 @@ public class HantavirusSEIR {
             I + (dt / 6.0) * (k1[2] + 2.0 * k2[2] + 2.0 * k3[2] + k4[2]),
             R + (dt / 6.0) * (k1[3] + 2.0 * k2[3] + 2.0 * k3[3] + k4[3])
         };
+    }
+
+    private static double[] rk4Step(double S, double E, double I, double R, double dt, double betaEffective) {
+        double[] k1 = derivatives(S, E, I, R, betaEffective);
+        double[] k2 = derivatives(
+            S + 0.5 * dt * k1[0],
+            E + 0.5 * dt * k1[1],
+            I + 0.5 * dt * k1[2],
+            R + 0.5 * dt * k1[3],
+            betaEffective
+        );
+        double[] k3 = derivatives(
+            S + 0.5 * dt * k2[0],
+            E + 0.5 * dt * k2[1],
+            I + 0.5 * dt * k2[2],
+            R + 0.5 * dt * k2[3],
+            betaEffective
+        );
+        double[] k4 = derivatives(
+            S + dt * k3[0],
+            E + dt * k3[1],
+            I + dt * k3[2],
+            R + dt * k3[3],
+            betaEffective
+        );
+
+        return new double[] {
+            S + (dt / 6.0) * (k1[0] + 2.0 * k2[0] + 2.0 * k3[0] + k4[0]),
+            E + (dt / 6.0) * (k1[1] + 2.0 * k2[1] + 2.0 * k3[1] + k4[1]),
+            I + (dt / 6.0) * (k1[2] + 2.0 * k2[2] + 2.0 * k3[2] + k4[2]),
+            R + (dt / 6.0) * (k1[3] + 2.0 * k2[3] + 2.0 * k3[3] + k4[3])
+        };
+    }
+
+    private static double effectiveBetaForDay(int day,
+                                              double[] rainfallIndex,
+                                              int lagDays,
+                                              double climateSensitivity) {
+        if (rainfallIndex == null || rainfallIndex.length == 0 || climateSensitivity == 0.0) {
+            return BETA;
+        }
+
+        int laggedDay = day - Math.max(0, lagDays);
+        if (laggedDay < 0 || laggedDay >= rainfallIndex.length) {
+            return BETA;
+        }
+
+        double scaled = 1.0 + climateSensitivity * rainfallIndex[laggedDay];
+        return Math.max(0.0, BETA * scaled);
     }
 
     // =========================================================================

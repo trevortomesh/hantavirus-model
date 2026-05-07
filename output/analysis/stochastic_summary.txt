@@ -1,0 +1,15 @@
+SEIR V2 STOCHASTIC ANALYSIS SUMMARY
+================================
+
+days = 180
+runs = 5000
+seed = 20260507
+lagDays = 56
+climateSensitivity = 0.2
+rainfallPath = data/rainfall_index.csv
+
+fade_out_probability_by_day60 = 0.058200
+peak_infectious_p50 = 8.00
+peak_infectious_p95 = 17.00
+final_recovered_p50 = 52.00
+final_recovered_p95 = 115.00

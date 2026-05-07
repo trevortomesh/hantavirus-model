@@ -1,0 +1,153 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{xurl}
+
+\title{Follow-up Technical Summary:\\
+Stochastic + Climate-Lag SEIR v2 Analysis}
+\author{Dr. Trevor M. Tomesh\\
+\texttt{realdrtt@protonmail.com}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This document summarizes the v2 modeling upgrade built on the original deterministic SEIR manuscript.
+The update adds (i) stochastic transition dynamics, (ii) lagged rainfall forcing of transmission,
+and (iii) uncertainty interval reporting (P05/P50/P95).
+Using 5{,}000 stochastic runs over 180 days (seed 20260507), the estimated fade-out probability
+by day 60 is 5.82\%. Median and 95th-percentile peak infectious counts are 8 and 17, respectively.
+Median and 95th-percentile final recovered counts are 52 and 115.
+These results support a low-count, uncertainty-aware interpretation rather than single-trajectory alarmism.
+\end{abstract}
+
+\section{Purpose of the v2 Upgrade}
+The original note reported a deterministic SEIR baseline with point estimates.
+For follow-up publication quality, three additions were implemented:
+\begin{enumerate}
+  \item \textbf{Stochastic dynamics}: compartment transitions sampled as Poisson events each day,
+  to capture fade-out and tail-risk behavior at low prevalence.
+  \item \textbf{Climate-lag covariate}: effective transmission responds to lagged rainfall anomalies.
+  \item \textbf{Uncertainty reporting}: day-wise quantiles (P05/P50/P95) and summary tail metrics.
+\end{enumerate}
+
+\section{Model Extensions}
+\subsection{Baseline Deterministic Core}
+The deterministic core remains:
+\begin{align}
+\frac{dS}{dt} &= -\beta\frac{SI}{N},
+&\frac{dE}{dt} &= \beta\frac{SI}{N} - \sigma E,\\
+\frac{dI}{dt} &= \sigma E - \gamma I,
+&\frac{dR}{dt} &= \gamma I.
+\end{align}
+with baseline values $\beta=0.08$, $\sigma=1/18$, $\gamma=1/12$, and $N=157{,}000{,}000$.
+
+\subsection{Lagged Rainfall Forcing}
+In v2, deterministic climate runs use
+\begin{equation}
+\beta_{\mathrm{eff}}(t)=\max\left(0,\beta_0\left[1+\alpha\,r(t-L)\right]\right),
+\end{equation}
+where $r(t)$ is a standardized rainfall index, $L$ is the lag (days), and $\alpha$ is climate sensitivity.
+For this summary run: $L=56$ and $\alpha=0.20$.
+
+\subsection{Stochastic Transition Scheme}
+For each day, transitions are sampled as
+\begin{align}
+\Delta E &\sim \mathrm{Poisson}\left(\beta_{\mathrm{eff}}\frac{SI}{N}\right),\\
+\Delta I &\sim \mathrm{Poisson}(\sigma E),\\
+\Delta R &\sim \mathrm{Poisson}(\gamma I),
+\end{align}
+with state variables clamped to nonnegative feasible values.
+
+\section{Run Configuration and Data}
+\begin{table}[H]
+\centering
+\caption{v2 configuration used for this summary}
+\begin{tabular}{ll}
+\toprule
+Parameter & Value \\
+\midrule
+days & 180 \\
+runs & 5{,}000 \\
+seed & 20260507 \\
+lagDays & 56 \\
+climateSensitivity & 0.20 \\
+rainfallPath & \texttt{data/rainfall\_index.csv} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Primary generated artifacts:
+\begin{itemize}
+  \item \texttt{output/analysis/stochastic\_infectious\_quantiles.csv}
+  \item \texttt{output/analysis/stochastic\_summary.txt}
+  \item \texttt{output/analysis/stochastic\_infectious\_band.png}
+\end{itemize}
+
+\section{Key Quantitative Results}
+\begin{table}[H]
+\centering
+\caption{Headline stochastic outcomes}
+\begin{tabular}{lr}
+\toprule
+Metric & Value \\
+\midrule
+Fade-out probability by day 60 & 0.0582 (5.82\%) \\
+Peak infectious, P50 & 8 \\
+Peak infectious, P95 & 17 \\
+Final recovered at day 180, P50 & 52 \\
+Final recovered at day 180, P95 & 115 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Selected trajectory observations from the quantile file:
+\begin{itemize}
+  \item At day 60: $I_{P50}=4$, $I_{P95}=9$.
+  \item At day 180: $I_{P50}=2$, $I_{P95}=12$.
+  \item Climate-forced deterministic infectious count exceeds the baseline by day 180
+  (3.5447 vs 3.5135), consistent with a mild lagged rainfall effect in this scenario.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\linewidth]{../../output/analysis/stochastic_infectious_band.png}
+\caption{Stochastic infectious uncertainty band (P05--P95), with P50 ensemble line and deterministic comparators.}
+\end{figure}
+
+\section{Interpretation}
+The v2 results reinforce a low-count epidemic profile while improving statistical defensibility:
+\textbf{In other words:} even after adding randomness and lagged weather effects, this scenario still behaves like a relatively small outbreak rather than a runaway national event.
+\begin{enumerate}
+  \item The process remains small in median terms, but uncertainty tails are explicit.
+  \item Nonzero fade-out probability appears naturally in stochastic runs.
+  \item Climate forcing introduces measurable but modest trajectory divergence under the current index and sensitivity settings.
+\end{enumerate}
+
+\section{Scope and Limits}
+This summary is still an exploratory scenario analysis. It does not yet perform formal Bayesian calibration,
+state-level metapopulation coupling, or empirical CFR inference from patient-level clinical records.
+Those should be prioritized in the next follow-up manuscript.
+
+\section{AI Use Disclosure}
+Artificial intelligence (AI) tools were used in this work to assist with coding, documentation drafting,
+and editorial refinement of this manuscript. All model design choices, parameter settings, execution,
+result verification, and final scientific judgments were performed and reviewed by the author.
+AI assistance does not substitute for domain validation, and all claims in this document remain the
+author's responsibility.
+
+\section{Reproducibility Command}
+From repository root:
+\begin{verbatim}
+mkdir -p build/classes
+javac -d build/classes src/HantavirusSEIR.java
+javac -cp build/classes -d build/classes src/SEIRAdvancedAnalysisUtility.java
+java -cp build/classes SEIRAdvancedAnalysisUtility
+\end{verbatim}
+
+\end{document}
