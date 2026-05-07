@@ -1,0 +1,289 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{xurl}
+\usepackage{caption}
+\usepackage{float}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=blue,
+  citecolor=black
+}
+
+\title{A Preliminary SEIR Note on Hantavirus Risk Dynamics:\\
+Baseline Scenario Suggests Caution Against Immediate Public Alarm}
+\author{Dr. Trevor M. Tomesh\\
+\texttt{realdrtt@protonmail.com}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This preliminary technical note applies a deterministic SEIR model to a baseline hantavirus scenario using a large-population assumption. Under the specific parameterization used here ($\beta=0.08$, $\sigma=1/18$, $\gamma=1/12$), the effective basic reproduction ratio is $R_0=\beta/\gamma\approx0.96$, with low transient prevalence in the modeled horizon. The simulated peak infectious prevalence is approximately 4 individuals near day 32, and cumulative recovered individuals by day 365 are approximately 105 (about 0.00007\% of a population of 157 million). Under these baseline assumptions, immediate population-wide alarm appears premature. This conclusion is scenario-conditional and does not rule out localized outbreaks, superspreading, surveillance bias, or parameter shifts.
+\end{abstract}
+
+\section{Purpose}
+The purpose of this note is to provide a transparent, shareable first-pass model output for discussion with collaborators and stakeholders. The document is intentionally preliminary and designed to communicate what follows from one explicit baseline parameter set, rather than to provide definitive policy guidance.
+
+\section{Scope and Communication Intent}
+This note addresses one baseline scenario and should be interpreted as a calibration aid rather than a comprehensive forecast. The practical communication message is:\\
+\textbf{current model evidence does not support immediate broad alarm under baseline assumptions}, while still supporting continued surveillance, periodic re-estimation, and preparedness for local deviations.
+
+\section{Recent Reports and Literature Review}
+\subsection{Recent Event Context (May 2026)}
+Recent Reuters reporting describes public concern in the Canary Islands following plans for a hantavirus-affected cruise ship to dock in Tenerife, with references to health-system and tourism anxiety reminiscent of early COVID-19 disruptions \cite{reuters2026}. In the same report, WHO guidance is cited as indicating low public risk under the described circumstances, including the requirement for close and prolonged contact for known person-to-person transmission patterns \cite{reuters2026,who2026}.
+
+\subsection{What the Broader Evidence Base Consistently Shows}
+Across agency guidance and major reviews, the strongest consistent findings are:
+\begin{itemize}
+  \item Most human infections are zoonotic and linked to rodent exposure (especially aerosolized excreta), not sustained human community spread \cite{cdc2024,ecdc2026,who2026}.
+  \item Clinical syndromes differ by region and virus lineage: HCPS/HCPS-like respiratory syndromes in the Americas and HFRS in Europe/Asia \cite{cdc2024,ecdc2026,who2026}.
+  \item Human-to-human transmission is generally uncommon and best documented for Andes virus under close-contact conditions, rather than as a dominant route for most Old World orthohantaviruses \cite{ecdc2026,who2026,vaheri2013nrmicro}.
+\end{itemize}
+
+\subsection{Peer-Reviewed Synthesis Relevant to This Model}
+Foundational and review literature indicates that hantavirus risk is strongly modulated by reservoir ecology, climate-sensitive rodent dynamics, and human exposure behavior, which can produce local surges without implying generalized sustained transmission in all settings \cite{jonsson2010,vaheri2013rmv,vaheri2013nrmicro}. For interpretation of this manuscript's baseline simulation, this means low modeled spread is plausible under conservative transmission assumptions, but should be stress-tested against ecological and behavioral heterogeneity.
+
+\subsection{Implications for Public Communication}
+Given current evidence, a balanced message is defensible: avoid framing risk as zero, but also avoid conflating a localized operational event with evidence of broad population-wide propagation. Communicating uncertainty bands, trigger conditions for reassessment, and observed-vs-expected surveillance indicators is likely more informative than alarm-focused framing \cite{ecdc2026,who2026}.
+
+\subsection{Evidence Strength Summary}
+Table~\ref{tab:evidence-strength} summarizes the evidence layers used in this note, with emphasis on source reliability and direct relevance to baseline risk interpretation.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Evidence-strength summary for the current manuscript.}
+\label{tab:evidence-strength}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.8cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{2.1cm} >{\raggedright\arraybackslash}p{5.0cm}}
+\toprule
+Source type & Recency & Certainty & Relevance & Notes for interpretation \\
+\midrule
+Reuters event reporting \cite{reuters2026} & High (2026) & Moderate & High (situational) & Useful for situational context and policy communication, but not a substitute for etiologic or transmission studies. \\
+WHO fact sheet \cite{who2026} & High (2026) & High & High & Provides current global guidance on transmission pathways, clinical syndromes, and response framing. \\
+CDC overview \cite{cdc2024} & Medium-high (2024) & High & High & Strong clinical/public health summary, especially for syndrome definitions and prevention messaging. \\
+ECDC factsheet \cite{ecdc2026} & High (2026) & High & High (Europe-focused) & Most directly relevant to European epidemiology, surveillance framing, and transmission context. \\
+Peer-reviewed reviews \cite{jonsson2010,vaheri2013nrmicro,vaheri2013rmv} & Mixed (2010--2013) & High for fundamentals & Moderate-high & Foundational ecology/pathogenesis background; older publication dates require pairing with current agency updates. \\
+\bottomrule
+\end{tabular}
+\normalsize
+\end{table}
+
+\section{Model}
+We use a standard SEIR compartmental model:
+\begin{align}
+\frac{dS}{dt} &= -\beta\frac{SI}{N}, \\
+\frac{dE}{dt} &= \beta\frac{SI}{N} - \sigma E, \\
+\frac{dI}{dt} &= \sigma E - \gamma I, \\
+\frac{dR}{dt} &= \gamma I.
+\end{align}
+
+Compartments are susceptible ($S$), exposed ($E$), infectious ($I$), and recovered/removed ($R$). The total population is fixed at $N=157{,}000{,}000$, the approximate population of Japan. Japan was chosen as the reference population because Seoul orthohantavirus (SEOV) has the most extensively documented human epidemiology and seroprevalence data among all hantavirus strains \cite{vaheri2013nrmicro,jonsson2010}, making it the natural reference scale for a SEOV-parameterised scenario. The population is treated as \emph{closed}: births, deaths, and migration are excluded over the 365-day simulation horizon. This is a standard simplifying assumption in short-term SEIR models; for a one-year window, demographic turnover ($<1\%$ of $N$) has negligible effect on epidemic trajectory.
+
+\subsection{Derivation and Data Basis for $R_0$}
+In this SEIR structure, $R_0$ is a \emph{model-implied} quantity defined as the expected number of secondary infections generated by one infectious individual in an otherwise susceptible population. Near outbreak start, $S/N\approx1$, so incidence per infectious individual is approximately $\beta$, while the mean infectious duration is $1/\gamma$. Therefore,
+\begin{equation}
+R_0 = \beta\times\frac{1}{\gamma}=\frac{\beta}{\gamma}.
+\end{equation}
+
+With the baseline parameters used here ($\beta=0.08$ day$^{-1}$, $\gamma=1/12$ day$^{-1}$),
+\begin{equation}
+R_0=\frac{0.08}{1/12}=0.96.
+\end{equation}
+
+The exposed-to-infectious transition parameter $\sigma$ affects timing and curve shape, but not this first-order expression for $R_0$ under the present model assumptions. The effective reproduction number then evolves as
+\begin{equation}
+R_t = R_0\frac{S(t)}{N},
+\end{equation}
+which declines as susceptibility is depleted.
+
+\paragraph{How baseline parameters are grounded in evidence.}
+The selected baseline is intentionally conservative and reflects current public-health evidence that most hantavirus transmission to humans is rodent-mediated, with limited or no sustained human-to-human transmission in most settings; documented person-to-person spread is primarily associated with Andes virus under close and prolonged contact conditions \cite{cdc2024,ecdc2026,who2026}. Likewise, incubation windows reported by CDC and WHO (often on the order of weeks) and ECDC clinical descriptions of approximately three-week incubation in HFRS context support the use of a finite latent period rather than an SIR-only structure \cite{cdc2024,ecdc2026,who2026}. Because direct setting-specific estimates for $\beta$ and $\gamma$ are uncertain in this preliminary note, these values should be interpreted as scenario parameters calibrated for transparent baseline exploration, not definitive field estimates.
+
+\subsection{Baseline Inputs}
+\begin{itemize}
+  \item Transmission rate: $\beta=0.08$
+  \item Progression rate: $\sigma=1/18$ day$^{-1}$
+  \item Recovery rate: $\gamma=1/12$ day$^{-1}$
+  \item Initial states: $I_0=1$, $E_0=10$, $R_0=0$, $S_0=N-I_0-E_0-R_0$
+  \item Horizon: 365 days
+  \item Numerical solver: fourth-order Runge--Kutta (RK4), $\Delta t=0.1$ day
+\end{itemize}
+
+For numerical robustness and more accurate peak/timing estimates, RK4 is used as the default integrator in the codebase. A forward-Euler mode remains available for comparison and convergence checks.
+
+\subsection{Parameter Justification Table}
+Table~\ref{tab:param-justification} links each core parameter to its epidemiologic interpretation, rationale, and evidence basis.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Baseline parameter justification and evidence basis.}
+\label{tab:param-justification}
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.8cm} >{\raggedright\arraybackslash}p{1.8cm} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{4.8cm} >{\raggedright\arraybackslash}p{2.8cm}}
+\toprule
+Parameter & Value & Interpretation & Rationale for baseline value & Evidence source(s) \\
+\midrule
+$\beta$ & 0.08 day$^{-1}$ & Effective transmission rate under homogeneous mixing & Conservative baseline chosen to represent low-probability sustained human-to-human spread in non-Andes settings; intended for scenario exploration, not direct field estimation. & \cite{cdc2024,ecdc2026,who2026} \\
+$\sigma$ & $1/18$ day$^{-1}$ & Exposed-to-infectious transition rate (mean latent period $\approx18$ days) & Selected to align with multi-week symptom-onset windows reported in public-health guidance and clinical summaries. & \cite{cdc2024,ecdc2026,who2026} \\
+$\gamma$ & $1/12$ day$^{-1}$ & Recovery/removal rate (mean infectious period $\approx12$ days) & Baseline infectious-period assumption reflecting a short-to-moderate acute infectious window for a preliminary scenario model; to be updated with setting-specific estimates if available. & \cite{ecdc2026,who2026,vaheri2013nrmicro} \\
+$N$ & 157,000,000 & Total modeled population & Approximate Japan-scale population used for transparent scenario sizing; does not imply homogeneous real-world risk across subregions. & Demographic assumption in this model \\
+$I_0,E_0$ & 1, 10 & Initial seeding conditions & Low initial seeding used to test whether baseline assumptions alone generate large-scale propagation. & Scenario assumption in this model \\
+\bottomrule
+\end{tabular}
+\normalsize
+\end{table}
+
+\section{Results}
+\subsection{Key Quantitative Outputs}
+\begin{table}[H]
+\centering
+\caption{Summary outputs from the baseline simulation.}
+\begin{tabular}{ll}
+\toprule
+Metric & Value \\
+\midrule
+Implied basic reproduction ratio ($\beta/\gamma$) & 0.96 \\
+Peak infectious prevalence & 4 individuals \\
+Day of infectious peak & 32 \\
+Recovered at day 365 & 105 individuals \\
+Recovered share at day 365 & $\approx 0.00007\%$ \\
+Daily incidence at day 365 & 0.22 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Compartment Dynamics}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.97\linewidth]{graphics/eir_zoomed.png}
+\caption{Zoomed trajectories for exposed, infectious, and recovered compartments. Susceptible is omitted from this main figure because its scale dominates and visually suppresses low-count epidemiologic dynamics.}
+\end{figure}
+
+\subsection{Infectious Burden and Incidence}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.97\linewidth]{graphics/infectious_incidence.png}
+\caption{Infectious prevalence (left axis) and daily incidence (right axis).}
+\end{figure}
+
+\subsection{Operational Reading of the Baseline}
+The baseline trajectory shows low transient spread that peaks early and decays over the one-year horizon. In practical terms, this profile supports a posture of \emph{measured monitoring} rather than broad emergency escalation, contingent on ongoing data consistency with baseline assumptions.
+
+\section{Interpretation}
+For this baseline setup, the modeled system remains near or below replacement and does not produce a large epidemic wave. In that narrow sense, broad immediate alarm appears premature \emph{for this parameterization}. The primary communication value is that results are highly sensitive to assumptions, and low baseline risk estimates can change quickly if contact structure, reporting, ecology, or transmission potential differ from assumed values.
+
+\section{Discussion}
+\subsection{How to Read the Baseline Responsibly}
+The present simulation is most useful as a \emph{conditional baseline} rather than a standalone forecast. Specifically, it quantifies what happens if transmission remains low, progression and recovery parameters remain within current assumptions, and population mixing can be represented at a coarse aggregate level. Under those assumptions, the modeled outbreak potential remains limited in magnitude and duration.
+
+This does \emph{not} imply that risk is absent. Instead, it indicates that the current evidence-weighted baseline does not support immediate broad-scale alarm messaging. A more robust interpretation is: maintain vigilance, keep surveillance and communication active, and transition to stronger interventions only if observed indicators depart materially from baseline expectations.
+
+\subsection{Decision Utility for Stakeholders}
+For non-technical decision contexts (health systems, local authorities, and institutional planning), this model is best viewed as a triage tool:
+\begin{itemize}
+  \item It supports \emph{proportionality}: match response intensity to observed transmission behavior.
+  \item It supports \emph{transparency}: assumptions, equations, and outputs are explicit and reproducible.
+  \item It supports \emph{adaptation}: the framework can be re-parameterized quickly as new surveillance data arrive.
+\end{itemize}
+
+\subsection{Why This Conclusion Is Conservative}
+The manuscript intentionally uses language that avoids both overconfidence and panic framing. This conservatism follows from two facts: (1) public-health and review evidence generally supports zoonotic-dominant transmission patterns for most settings considered here \cite{cdc2024,ecdc2026,who2026}; and (2) low modeled transmission under baseline assumptions does not justify extrapolation to worst-case dynamics without corresponding evidence signals.
+
+\section{What Would Change This Conclusion}
+The baseline conclusion should be revisited rapidly if any of the following are observed:
+\begin{itemize}
+  \item sustained increase in inferred transmission above replacement,
+  \item clustered outbreaks suggesting heterogeneous contact networks,
+  \item evidence of different transmission characteristics across settings or strains,
+  \item material upward revision of incidence due to delayed detection or improved ascertainment.
+\end{itemize}
+
+\section{Limitations and Caveats}
+\begin{itemize}
+  \item This is a deterministic, homogeneous-mixing model and does not represent geographic clustering or heterogeneous contact patterns.
+  \item No stochastic spillover process is modeled; rare but consequential events may be underrepresented.
+  \item Parameter uncertainty is not propagated; no confidence intervals are provided.
+  \item Human-to-human transmission assumptions may not generalize across viral strains or contexts.
+  \item Surveillance quality and under-ascertainment are not modeled.
+\end{itemize}
+
+\section{Recommended Next Steps}
+\begin{itemize}
+  \item Run one-way and global sensitivity analyses around $\beta$, $\sigma$, and $\gamma$.
+  \item Add uncertainty quantification (parameter distributions and simulation envelopes).
+  \item Test scenario variants: localized high-contact subpopulations, delayed detection, and imported cases.
+  \item Add a short policy appendix distinguishing ``no evidence of imminent broad wave'' from ``zero risk.''
+\end{itemize}
+
+\section{Conclusion}
+This preliminary SEIR analysis provides a reproducible, assumptions-explicit baseline for communicating hantavirus risk under currently specified conditions. With $R_0\approx0.96$ and low modeled prevalence over a one-year horizon, the results do not indicate evidence for an imminent broad epidemic wave in this baseline scenario.
+
+The correct policy reading is therefore \emph{measured preparedness}: continue surveillance, maintain risk communication, and predefine escalation triggers, while avoiding disproportionate alarm in the absence of evidence for sustained transmission expansion. If updated field data indicate higher effective transmission, clustering, or materially different clinical/epidemiologic behavior, this conclusion should be revised promptly using re-parameterized and uncertainty-quantified runs.
+
+In short, the present model supports caution without complacency: low baseline risk is not zero risk, but it is also not a basis for immediate generalized panic.
+
+\section{Public-Facing Claims and Non-Claims}
+To improve interpretability in public communication, this note explicitly distinguishes what is and is not being claimed.
+
+\paragraph{Claims supported by this analysis.}
+\begin{itemize}
+  \item Under the stated baseline assumptions, modeled spread remains limited and does not produce a broad epidemic wave.
+  \item Current agency and review evidence supports rodent-mediated transmission as the dominant pathway in most relevant settings.
+  \item Proportional, surveillance-led preparedness is better supported than panic framing under baseline conditions.
+\end{itemize}
+
+\paragraph{Non-claims (important boundaries).}
+\begin{itemize}
+  \item This note does not claim zero risk.
+  \item This note does not claim that all strains/settings behave identically.
+  \item This note does not provide clinical or policy directives; it is a transparent quantitative baseline for discussion and update.
+\end{itemize}
+
+\section{AI Assistance Disclosure}
+Artificial intelligence tools have been heavily involved in this work so far, including code drafting/refinement, chart-generation utility development, manuscript drafting, and editorial iteration. All outputs remain subject to human review, domain judgment, and correction where needed.
+
+\section*{Reproducibility}
+Simulation and graphics were generated from Java source in this project directory, including model output exported to CSV and figure files used above.
+
+Key source artifacts:
+\begin{itemize}
+  \item \texttt{HantavirusSEIR.java}
+  \item \texttt{SEIRGraphicsUtility.java}
+  \item \texttt{graphics/seir\_timeseries.csv}
+\end{itemize}
+
+\section*{References}
+\begin{thebibliography}{99}
+
+\bibitem{reuters2026}
+Pons C, Devereux C, Suarez B. Canarians worry arrival of hantavirus cruise ship will bring repeat of Covid quarantines. Reuters. Published May 6, 2026. Available at: \url{https://www.reuters.com/world/europe/canarians-worry-arrival-hantavirus-cruise-ship-will-bring-repeat-covid-2026-05-06/}. Accessed May 7, 2026.
+
+\bibitem{who2026}
+World Health Organization. Hantavirus (Fact sheet). Updated May 6, 2026. Available at: \url{https://www.who.int/news-room/fact-sheets/detail/hantavirus}. Accessed May 7, 2026.
+
+\bibitem{cdc2024}
+Centers for Disease Control and Prevention. About Hantavirus. Updated May 13, 2024. Available at: \url{https://www.cdc.gov/hantavirus/about/index.html}. Accessed May 7, 2026.
+
+\bibitem{ecdc2026}
+European Centre for Disease Prevention and Control. Factsheet on orthohantavirus infections. 2026. Available at: \url{https://www.ecdc.europa.eu/en/hantavirus-infection/facts}. Accessed May 7, 2026.
+
+\bibitem{jonsson2010}
+Jonsson CB, Figueiredo LTM, Vapalahti O. A global perspective on hantavirus ecology, epidemiology, and disease. \emph{Clin Microbiol Rev}. 2010;23(2):412--441. doi:10.1128/CMR.00062-09.
+
+\bibitem{vaheri2013nrmicro}
+Vaheri A, Strandin T, Hepojoki J, et al. Uncovering the mysteries of hantavirus infections. \emph{Nat Rev Microbiol}. 2013;11(8):539--550. doi:10.1038/nrmicro3066. PMID:24020072.
+
+\bibitem{vaheri2013rmv}
+Vaheri A, Henttonen H, Voutilainen L, Mustonen J, Sironen T, Vapalahti O. Hantavirus infections in Europe and their impact on public health. \emph{Rev Med Virol}. 2013;23(1):35--49. doi:10.1002/rmv.1722. PMID:22761056.
+
+\end{thebibliography}
+
+\end{document}
